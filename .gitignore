@@ -1,0 +1,19 @@
+# 运行库与依赖（不纳入仓库，请从发行版下载完整包）
+launcher/runtime/
+node_modules/
+
+# 更新下载的安装包
+更新下载/
+
+# 运行期生成物
+launcher/data/cache/
+launcher/data/browser-profile/
+launcher/data/logs/
+*.log
+*.tmp
+~$*
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

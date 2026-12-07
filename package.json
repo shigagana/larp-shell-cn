@@ -1,0 +1,10 @@
+{
+  "name": "larp-launcher",
+  "version": "1.1.6",
+  "private": true,
+  "description": "LARP 中文启动器：为 Xbox Series 兼容层 larp.exe 提供图形化启动与诊断界面（适配 larp v1.1.6）",
+  "main": "server/main.js",
+  "scripts": {
+    "start": "node server/main.js"
+  }
+}

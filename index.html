@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LARP 启动器</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <div class="brand-text">
+        <strong>LARP 启动器</strong>
+        <span>Xbox Series 兼容层</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-tab="launch">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>启动</span>
+      </button>
+      <button class="nav-item" data-tab="paths">
+        <svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg><span>路径与检测</span>
+      </button>
+      <button class="nav-item" data-tab="video">
+        <svg viewBox="0 0 24 24"><path d="M3 5h18v10H3zM8 19h8M12 15v4"/></svg><span>画面与性能</span>
+      </button>
+      <button class="nav-item" data-tab="input">
+        <svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 4 4 3 3 0 0 1-5.3 1.9L15 13H9l-1.7 1.9A3 3 0 0 1 2 13a4 4 0 0 1 4-4zM7 11v2M6 12h2M16.5 11.5h.01M18.5 13.5h.01"/></svg><span>输入与手柄</span>
+      </button>
+      <button class="nav-item" data-tab="gpu">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM8 10h8v4H8zM2 9v6M22 9v6"/></svg><span>显卡修复</span>
+      </button>
+      <button class="nav-item" data-tab="logs">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg><span>日志与诊断</span>
+      </button>
+      <button class="nav-item" data-tab="advanced">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M15 5v4M8 15v4"/></svg><span>进阶</span>
+      </button>
+      <button class="nav-item" data-tab="update">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-3.5-3.5M12 15l3.5-3.5M4 21h16"/></svg><span>自动更新</span>
+      </button>
+      <button class="nav-item" data-tab="about">
+        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8h.01M11 12h1v5h1"/></svg><span>关于</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <button class="ghost-btn" id="themeBtn">切换明暗</button>
+      <button class="ghost-btn danger" id="quitBtn">关闭启动器</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ================= 启动 ================= -->
+    <section class="tab active" id="tab-launch">
+      <header class="page-head">
+        <div>
+          <h1>启动游戏</h1>
+          <p>选择运行档位后一键启动，启动器会自动准备好 larp.exe 需要的环境变量。</p>
+        </div>
+        <div class="head-status">
+          <span class="pill" id="pillLarp">运行目录：未设置</span>
+          <span class="pill" id="pillGame">游戏目录：未设置</span>
+          <span class="pill" id="pillGpu">显卡：检测中</span>
+        </div>
+      </header>
+
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-card" data-mode="series-s">
+          <span class="mode-tag">Series S</span>
+          <strong>1080p · 低显存</strong>
+          <small>6–12 GB 显存 / 核显笔记本推荐，显存占用最省</small>
+        </button>
+        <button class="mode-card" data-mode="series-x">
+          <span class="mode-tag">Series X</span>
+          <strong>4K · 高画质</strong>
+          <small>16 GB 以上显存推荐，纹理与光追资源更完整</small>
+        </button>
+        <button class="mode-card" data-mode="custom">
+          <span class="mode-tag">自定义</span>
+          <strong>手动参数</strong>
+          <small>在「画面与性能」里自己指定显存预算</small>
+        </button>
+      </div>
+      <div class="hint-line" id="recommendLine">检测显卡后给出推荐档位。</div>
+
+      <div class="launch-row">
+        <button class="primary-btn" id="launchBtn">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>启动游戏</span>
+        </button>
+        <button class="ghost-btn" id="stopBtn" disabled>结束游戏</button>
+        <button class="ghost-btn" id="dryRunBtn">预览启动命令</button>
+      </div>
+
+      <div class="card" id="cmdCard" hidden>
+        <div class="card-head"><h2>即将执行的命令</h2><span class="muted" id="cmdMethod"></span></div>
+        <pre class="cmd" id="cmdText"></pre>
+        <ul class="warn-list" id="cmdWarn"></ul>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick" data-action="cleanCache"><strong>清理着色器缓存</strong><span>换驱动 / 换 larp.exe 后必做</span></button>
+        <button class="quick" data-action="openLogs"><strong>打开日志目录</strong><span>play.log / crashes.log</span></button>
+        <button class="quick" data-action="zipLogs"><strong>生成日志包</strong><span>打包成可分享的 zip</span></button>
+        <button class="quick" data-action="openLarp"><strong>打开运行目录</strong><span>检查 bin / options.ini</span></button>
+      </div>
+
+      <div class="notice">
+        <strong>首次启动请耐心等待</strong>
+        <p>进入游戏后窗口顶部会显示着色器编译进度，<b>进度到 100% 之前键鼠与手柄会被故意锁住</b>，这是正常现象，不是卡死。首次编译通常需要 5–20 分钟，之后启动会快很多。</p>
+      </div>
+
+      <div class="card" id="setupCard">
+        <div class="card-head"><h2>开始之前的检查</h2><span class="muted">三项都变绿就可以启动了</span></div>
+        <div class="check-grid" id="setupChecks"></div>
+      </div>
+    </section>
+
+    <!-- ================= 路径 ================= -->
+    <section class="tab" id="tab-paths">
+      <header class="page-head">
+        <div>
+          <h1>路径与检测</h1>
+          <p>分别指定「Larp 运行目录」和「游戏目录」，启动器会逐项校验文件是否齐全。</p>
+        </div>
+        <button class="ghost-btn" id="scanBtn">自动搜索</button>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>Larp 运行目录</h2><span class="muted">包含 bin\ 与 series-s.cmd</span></div>
+        <div class="path-row">
+          <input type="text" id="larpDir" placeholder="例如 D:\Games\Larp">
+          <button class="ghost-btn" data-browse="larp">浏览…</button>
+          <button class="ghost-btn" data-open="larp">打开</button>
+        </div>
+        <div class="check-grid" id="larpChecks"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>游戏目录</h2><span class="muted">包含 game_scarlett_master.exe 与 .rpf</span></div>
+        <div class="path-row">
+          <input type="text" id="gameDir" placeholder="例如 D:\Games\Scarlett">
+          <button class="ghost-btn" data-browse="game">浏览…</button>
+          <button class="ghost-btn" data-open="game">打开</button>
+        </div>
+        <div class="check-grid" id="gameChecks"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>启动方式</h2><span class="muted">默认自动选择</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>方式</span>
+            <select data-bind="launchMethod">
+              <option value="auto">自动（推荐：完整运行包走直连，只有脚本时走脚本）</option>
+              <option value="wrapper">原版脚本 launch.ps1 / series-s.cmd</option>
+              <option value="direct">直连 larp.exe（启动器自己准备环境）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>显示控制台窗口</span>
+            <span class="switch"><input type="checkbox" data-bind="showConsole" data-type="bool"><i></i></span>
+          </label>
+        </div>
+        <p class="muted small" id="methodHint"></p>
+      </div>
+
+      <div class="card" id="scanResult" hidden>
+        <div class="card-head"><h2>搜索结果</h2></div>
+        <div id="scanBody" class="muted small">未搜索。</div>
+      </div>
+    </section>
+
+    <!-- ================= 画面 ================= -->
+    <section class="tab" id="tab-video">
+      <header class="page-head">
+        <div>
+          <h1>画面与性能</h1>
+          <p>对应 larp 的环境变量与启动参数，改动会立即保存。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>显存预算</h2><span class="muted">直连模式下生效</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>流式显存预算 stream_budget（MB）</span>
+            <div class="slider-row">
+              <input type="range" id="streamRange" min="0" max="4000" step="250" value="0">
+              <input type="number" data-bind="streamBudget" data-type="num" min="0" max="8000" step="250" placeholder="默认">
+            </div>
+            <em class="muted small">0 或留空 = 使用主机档位默认值。8GB≈2500，12GB≈3000，16GB+ 可留空。</em>
+          </label>
+          <label class="field">
+            <span>显卡容量预算 card_budget（MB）</span>
+            <input type="number" data-bind="cardBudget" data-type="num" min="0" max="8000" step="250" placeholder="默认（按系统显存）">
+            <em class="muted small">当显卡被其他程序共享显存时，用更低的数值让它当作小显卡运行。</em>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>显示</h2></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>显示模式</span>
+            <select data-bind="displayMode">
+              <option value="auto">不干预（游戏内 F10 设置）</option>
+              <option value="windowed">窗口</option>
+              <option value="borderless">无边框全屏</option>
+              <option value="fullscreen">独占全屏</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>刷新率（独占全屏时生效）</span>
+            <input type="number" data-bind="refreshRate" min="24" max="500" placeholder="桌面刷新率">
+          </label>
+          <label class="field">
+            <span>HDR10</span>
+            <span class="switch"><input type="checkbox" data-bind="hdr" data-type="bool"><i></i></span>
+            <em class="muted small">需先在 Windows 中开启 HDR。</em>
+          </label>
+          <label class="field">
+            <span>帧率上限</span>
+            <select data-bind="frameRate">
+              <option value="30">30 帧（主机默认）</option>
+              <option value="40">40 帧</option>
+              <option value="60">60 帧</option>
+            </select>
+            <em class="muted small">优先级高于游戏内 F10 菜单里的帧率限制。</em>
+          </label>
+          <label class="field">
+            <span>跳过开场动画</span>
+            <span class="switch"><input type="checkbox" data-bind="skipIntro" data-type="bool"><i></i></span>
+            <em class="muted small">开启后直接进入游戏（对应 -skipToIIS）。</em>
+          </label>
+          <label class="field">
+            <span>曝光补偿（EV，-2 ~ +2）</span>
+            <input type="number" data-bind="exposure" step="0.1" min="-2" max="2" placeholder="0">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>编译与加载</h2></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>后台预编译线程</span>
+            <select data-bind="preloadThreads">
+              <option value="low">低（省 CPU）</option>
+              <option value="medium">中</option>
+              <option value="high">高（默认，75% 核心）</option>
+              <option value="max">最高（全部核心）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>每帧流水线等待（ms）</span>
+            <input type="number" data-bind="pipelineWaitMs" min="0" max="100" placeholder="0（关闭）">
+            <em class="muted small">填写 8 左右可减少开车时的着色器卡顿。</em>
+          </label>
+          <label class="field">
+            <span>DirectStorage 线程数</span>
+            <input type="number" data-bind="dstorageWorkers" min="1" max="64" placeholder="默认（逻辑核心数）">
+          </label>
+          <label class="field">
+            <span>DirectStorage 暂存缓冲（MiB）</span>
+            <input type="number" data-bind="dstorageStaging" min="16" max="512" placeholder="32">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>帧生成与叠加层</h2><span class="muted">v1.1.6</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>UI / HUD 不参与帧生成</span>
+            <span class="switch"><input type="checkbox" data-bind="fgHudless" data-type="bool"><i></i></span>
+            <em class="muted small">推荐开启：只对 3D 画面插帧，血条与小地图不会出现插帧抖动。关掉等于 <code>LARP_FG_HUDLESS=0</code>。</em>
+          </label>
+          <label class="field">
+            <span>常显性能面板</span>
+            <span class="switch"><input type="checkbox" data-bind="perfOverlay" data-type="bool"><i></i></span>
+            <em class="muted small">等同于一直按住 F9，用来盯帧率、显存与着色器编译进度。</em>
+          </label>
+          <label class="field">
+            <span>关闭新手提示浮层</span>
+            <span class="switch"><input type="checkbox" data-bind="noAdvisor" data-type="bool"><i></i></span>
+            <em class="muted small">关掉左下角那些「按 E 互动」之外的说明文字。</em>
+          </label>
+        </div>
+        <p class="muted small">帧生成的具体后端（DLSS-G / FSR / MVFG）在游戏内 <kbd>F10</kbd> → Frame generator 里选，本页只控制叠加层行为。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>options.ini</h2><span class="muted">仅运行包脚本模式使用</span></div>
+        <textarea id="optionsIni" spellcheck="false" placeholder="（未找到 options.ini）"></textarea>
+        <div class="btn-row">
+          <button class="ghost-btn" id="saveOptions">保存 options.ini</button>
+          <button class="ghost-btn" id="reloadOptions">重新读取</button>
+          <span class="muted small" id="optionsStatus"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 输入 ================= -->
+    <section class="tab" id="tab-input">
+      <header class="page-head">
+        <div>
+          <h1>输入与手柄</h1>
+          <p>键鼠、手柄与 DualSense 的默认行为都在这里配置。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>键鼠与镜头</h2></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>输入方案</span>
+            <select data-bind="controls">
+              <option value="auto">自动（用过手柄就切手柄）</option>
+              <option value="mnk">强制键鼠</option>
+              <option value="pad">强制手柄（关闭鼠标捕获）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>鼠标灵敏度倍率</span>
+            <input type="number" data-bind="mouseSens" step="0.05" min="0.2" max="3" placeholder="1.0">
+          </label>
+          <label class="field">
+            <span>垂直视角反转</span>
+            <span class="switch"><input type="checkbox" data-bind="invertY" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>滚轮方向反转</span>
+            <span class="switch"><input type="checkbox" data-bind="wheelInvert" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>载具镜头自动回正</span>
+            <span class="switch"><input type="checkbox" data-bind="autoCenter" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>按键提示图标</span>
+            <select data-bind="prompts">
+              <option value="auto">自动</option>
+              <option value="playstation">PlayStation 符号</option>
+              <option value="keys">PC 键帽</option>
+              <option value="xbox">Xbox 图标</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>镜头与视角</h2><span class="muted">v1.1.6</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>鼠标相机</span>
+            <select data-bind="mouseCamera">
+              <option value="auto">默认（跟随游戏，带轻微平滑）</option>
+              <option value="direct">1:1 直接映射（更跟手，适合射击）</option>
+            </select>
+            <em class="muted small">对应 <code>LARP_MOUSE_CAMERA=direct</code>；切到「直接映射」后灵敏度由下面的倍率继续缩放。</em>
+          </label>
+          <label class="field">
+            <span>第一人称视角</span>
+            <span class="switch"><input type="checkbox" data-bind="firstPerson" data-type="bool"><i></i></span>
+            <em class="muted small">进游戏即第一人称，随时按 <kbd>F7</kbd> 切换。仅支持游戏版本 1.0.2.1。</em>
+          </label>
+          <label class="field">
+            <span>世界地图支持鼠标</span>
+            <span class="switch"><input type="checkbox" data-bind="mapMouse" data-type="bool"><i></i></span>
+            <em class="muted small">左键设路点、拖动平移、滚轮缩放。</em>
+          </label>
+          <label class="field">
+            <span>地图拖动方向反转</span>
+            <span class="switch"><input type="checkbox" data-bind="mapDragInvert" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>地图滚轮方向反转</span>
+            <span class="switch"><input type="checkbox" data-bind="mapWheelInvert" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>键盘直接驾驶</span>
+            <span class="switch"><input type="checkbox" data-bind="keyboardDriving" data-type="bool"><i></i></span>
+            <em class="muted small">用 WASD 控制油门与转向，鼠标左右键仍负责射击与瞄准。</em>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>DualSense</h2><span class="muted">USB / 蓝牙均可</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>自适应扳机</span>
+            <span class="switch"><input type="checkbox" data-bind="dsTriggers" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>扳机震动</span>
+            <span class="switch"><input type="checkbox" data-bind="dsTriggerRumble" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>灯条颜色（RRGGBB 或 off）</span>
+            <input type="text" data-bind="dsLightbar" placeholder="例如 FF0080 / off">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>MOD 与其它</h2></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>禁用 mods 目录加载</span>
+            <span class="switch"><input type="checkbox" data-bind="noMods" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>启用训练器页面映射</span>
+            <span class="switch"><input type="checkbox" data-bind="trainer" data-type="bool"><i></i></span>
+          </label>
+          <label class="field">
+            <span>游戏主程序参数</span>
+            <input type="text" data-bind="titleArgs" placeholder="留空即可">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 显卡 ================= -->
+    <section class="tab" id="tab-gpu">
+      <header class="page-head">
+        <div>
+          <h1>显卡修复</h1>
+          <p>larp 最常见的崩溃都出在显卡上，这里提供一键处理。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>当前显卡</h2></div>
+        <div id="gpuList" class="gpu-list"><span class="muted small">检测中…</span></div>
+      </div>
+
+      <div class="card" id="nvCard">
+        <div class="card-head"><h2>NVIDIA 着色器堆</h2><span class="muted" id="nvState">检测中…</span></div>
+        <p class="muted small">NVIDIA 驱动默认只给 512 MiB 着色器堆，进世界后容易触发 <code>0x887A0005</code> 设备丢失。设置为 1024 / 2048 MiB 可解决，需要管理员权限。</p>
+        <div class="btn-row">
+          <button class="ghost-btn" data-nv="1024">设为 1024 MiB（8 GB 显卡）</button>
+          <button class="ghost-btn" data-nv="2048">设为 2048 MiB（12 GB 以上）</button>
+          <button class="ghost-btn" data-nv="remove">移除该配置</button>
+          <button class="ghost-btn" id="nvRefresh">重新检测</button>
+        </div>
+        <pre class="cmd small" id="nvText"></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>NVIDIA 实验开关</h2><span class="muted">v1.1.6 · 仅 N 卡</span></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>CPU 可见显存（NVAPI）</span>
+            <span class="switch"><input type="checkbox" data-bind="cvv" data-type="bool"><i></i></span>
+            <em class="muted small">对应 <code>LARP_CVV</code>。Turing（RTX 20）与 Win10 / 24H2 之前的 RTX 30·40·50 上显存报告不准时打开，下次启动生效。</em>
+          </label>
+          <label class="field">
+            <span>MFG Unlocker（30 系解锁 DLSS 帧生成）</span>
+            <span class="switch"><input type="checkbox" data-bind="mfgUnlocker" data-type="bool"><i></i></span>
+            <em class="muted small">对应 <code>LARP_MFG_UNLOCKER</code>。只对 RTX 30 系列有意义，装好后游戏内按 <kbd>Backspace</kbd> 打开它自己的菜单。</em>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>AMD 专项</h2><span class="muted">RX 9060 XT / 9070 / 9070 XT</span></div>
+        <p class="muted small">AMD 驱动 <code>amdxc64.dll</code> 在编译着色器时可能崩溃（退出码 <code>-1073741819</code>）。请确保 larp.exe 为 v2 以上版本，并在更新后<b>删除 cache 目录</b>。</p>
+        <div class="field-grid">
+          <label class="field">
+            <span>保留玻璃破碎着色器预编译</span>
+            <span class="switch"><input type="checkbox" data-bind="amdGlassPrepass" data-type="bool"><i></i></span>
+            <em class="muted small">默认在 AMD 上跳过，开启后可能重新触发崩溃。</em>
+          </label>
+          <label class="field">
+            <span>跳过的着色器哈希（逗号分隔）</span>
+            <input type="text" data-bind="leaveOut" placeholder="例如 cad3ecfdcdcf2a7d">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="ghost-btn" data-action="cleanCache">删除 cache 并重建</button>
+          <button class="ghost-btn" id="openGraphics">打开 Windows 显卡设置</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>笔记本 / 双显卡</h2></div>
+        <p class="muted small">如果游戏被分配到核显，会以 <code>-1073740791</code>（WaterTarget）退出。请在 Windows 设置 → 系统 → 显示 → 显卡 中把 <code>bin\larp.exe</code> 添加进来并设为「高性能」。</p>
+        <div class="btn-row"><button class="ghost-btn" id="openGraphics2">打开显卡设置</button></div>
+      </div>
+    </section>
+
+    <!-- ================= 日志 ================= -->
+    <section class="tab" id="tab-logs">
+      <header class="page-head">
+        <div>
+          <h1>日志与诊断</h1>
+          <p>启动器的实时输出、退出码中文诊断与崩溃偏移对照。</p>
+        </div>
+        <div class="btn-row">
+          <button class="ghost-btn" id="clearLog">清空</button>
+          <button class="ghost-btn" data-action="zipLogs">生成日志包</button>
+        </div>
+      </header>
+
+      <div class="card diag-card" id="diagCard" hidden>
+        <div class="card-head"><h2 id="diagTitle">诊断</h2><span class="muted" id="diagCode"></span></div>
+        <p id="diagCause" class="muted small"></p>
+        <ol id="diagSteps"></ol>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>实时输出</h2><span class="muted" id="runState">未运行</span></div>
+        <pre class="console" id="console">（等待启动…）</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>退出码对照表</h2></div>
+        <table class="table">
+          <thead><tr><th>退出码</th><th>含义</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td><code>-2005270523</code></td><td>显卡设备丢失 0x887A0005</td><td>NVIDIA 设置着色器堆 1024/2048 MiB；降显存预算；清缓存</td></tr>
+            <tr><td><code>-1073741819</code></td><td>访问冲突 0xC0000005</td><td>AMD：更新 larp.exe 到 v2+，删除 cache</td></tr>
+            <tr><td><code>-1073740791</code></td><td>WaterTarget 中止 0xC0000409</td><td>强制高性能显卡；Series S + 预算 2000~2500</td></tr>
+            <tr><td><code>-2147483645</code></td><td>引擎断言 0x80000003</td><td>查 ttdb_graphics.ttpf；删除 settings.ini 里的 resolution</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>崩溃偏移对照（0x80000003）</h2></div>
+        <table class="table">
+          <thead><tr><th>偏移</th><th>现象</th><th>原因与处理</th></tr></thead>
+          <tbody>
+            <tr><td><code>+0x3e42541</code></td><td>标题画面后几秒崩溃</td><td>缺 <code>data\ttdb\graphics\ttdb_graphics.ttpf</code>（34,411,776 字节）</td></tr>
+            <tr><td><code>+0x247af2d</code></td><td>改分辨率后启动即崩</td><td>删除 <code>data\7952987A\settings.ini</code> 的 resolution 行，改用 F10 放大倍率</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= 进阶 ================= -->
+    <section class="tab" id="tab-advanced">
+      <header class="page-head">
+        <div>
+          <h1>进阶</h1>
+          <p>不常用但偶尔救命的开关，以及任意 <code>LARP_*</code> 环境变量。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>运行包行为</h2></div>
+        <div class="field-grid">
+          <label class="field">
+            <span>主程序名伪装</span>
+            <input type="text" data-bind="hostName" placeholder="例如 GTA5.exe（留空 = 不伪装）">
+            <em class="muted small">对应 <code>LARP_HOST_NAME</code>，给那些会检查宿主程序名的 mod 用。</em>
+          </label>
+          <label class="field">
+            <span>跳过 Bink 过场视频</span>
+            <span class="switch"><input type="checkbox" data-bind="skipBink" data-type="bool"><i></i></span>
+            <em class="muted small">对应 <code>LARP_SKIP_BINK</code>，跳过加载画面里的 Bink 视频。</em>
+          </label>
+          <label class="field">
+            <span>HUD 缩放倍率</span>
+            <input type="number" data-bind="hudScale" step="0.05" min="0.5" max="2.5" placeholder="1.0">
+            <em class="muted small">对应 <code>LARP_HUD_SCALE</code>，4K 下觉得字太小时调大。</em>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>自定义环境变量</h2><button class="ghost-btn small" id="addEnv">新增一行</button></div>
+        <div id="envTable" class="env-table"></div>
+        <p class="muted small">用于填写上面没列出的 <code>LARP_*</code> 变量，留空表示不设置。下表是本版 larp.exe 里实际存在的变量，可以直接照抄。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>常用变量速查</h2><span class="muted">来自 larp v1.1.6</span></div>
+        <table class="table">
+          <thead><tr><th>变量</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>LARP_CACHE_DIR</code></td><td>着色器缓存目录（启动器已自动指向 <code>Larp\cache</code>）</td></tr>
+            <tr><td><code>LARP_DATA_DIR</code></td><td>存档与设置目录（<code>Larp\data</code>）</td></tr>
+            <tr><td><code>LARP_GAME_DIR</code></td><td>游戏目录</td></tr>
+            <tr><td><code>LARP_RESOLUTION</code></td><td>强制渲染分辨率，例如 <code>1920x1080</code></td></tr>
+            <tr><td><code>LARP_UPSCALER</code></td><td>放大方式（DLSS / FSR）与倍率，对应 <code>LARP_UPSCALER_SCALE</code></td></tr>
+            <tr><td><code>LARP_FRAME_GENERATION</code></td><td>帧生成后端：DLSS-G / FSR / MVFG / 自研</td></tr>
+            <tr><td><code>LARP_MVFG_OFF</code></td><td>关闭 MVFG 运动矢量帧生成</td></tr>
+            <tr><td><code>LARP_SHARPENING</code></td><td>锐化强度</td></tr>
+            <tr><td><code>LARP_TEXTURE_DETAIL</code></td><td>纹理细节档位</td></tr>
+            <tr><td><code>LARP_PRELOAD_THREADS</code></td><td>后台预编译线程数（high / max / 数字）</td></tr>
+            <tr><td><code>LARP_PIPELINE_WAIT_MS</code></td><td>每帧流水线等待毫秒数，缓解开车卡顿</td></tr>
+            <tr><td><code>LARP_DSTORAGE_WORKERS</code></td><td>DirectStorage 线程数</td></tr>
+            <tr><td><code>LARP_LEAVE_OUT</code></td><td>跳过的着色器哈希，AMD 崩溃时用来绕过</td></tr>
+            <tr><td><code>LARP_CONTROLS_INI</code></td><td>指定自定义按键配置文件</td></tr>
+            <tr><td><code>LARP_LOG</code></td><td>日志级别</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= 自动更新 ================= -->
+    <section class="tab" id="tab-update">
+      <header class="page-head">
+        <div>
+          <h1>自动更新</h1>
+          <p>对比本地版本与各 GitHub 源最新版；安装包下载到包内「更新下载」文件夹，不自动覆盖安装。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>本机版本</h2></div>
+        <div class="btn-row" style="margin-top:0">
+          <span class="pill" id="upLocal">当前版本：检测中</span>
+        </div>
+        <div class="btn-row">
+          <button class="primary-btn" id="upCheck">检查更新</button>
+          <button class="ghost-btn" data-open="downloads">打开下载目录</button>
+        </div>
+      </div>
+
+      <div id="sourceList"></div>
+
+      <div class="card">
+        <div class="card-head"><h2>说明</h2></div>
+        <p class="muted small">本工具只把安装包下载到本地；覆盖升级需要自行把下载的文件替换进来，自己下载的新版文件替换进来也能使用，注意保留存档与中文启动器；下载完成后再让助手执行安装。主源为兼容层本体；DelusionFix 是基于本体的第三方修复 / 低显存优化分支，版本号独立，按需选用。</p>
+      </div>
+    </section>
+
+    <!-- ================= 关于 ================= -->
+    <section class="tab" id="tab-about">
+      <header class="page-head">
+        <div>
+          <h1>关于</h1>
+          <p>这是一个纯本地、无联网、零依赖的中文启动器外壳。</p>
+        </div>
+      </header>
+
+      <div class="card">
+        <div class="card-head"><h2>它做了什么</h2></div>
+        <ul class="list">
+          <li>检测运行目录、游戏目录、显卡与 larp.exe 版本，逐项校验文件完整性。</li>
+          <li>按 Series S / Series X / 自定义组装启动命令与环境变量（含全部 <code>LARP_*</code>）。</li>
+          <li>把 <code>LARP_LANGUAGE</code> 设为简体中文，让游戏内覆盖层与提示一起汉化。</li>
+          <li>覆盖 larp v1.1.6 的新开关：1:1 鼠标相机、第一人称（F7）、地图鼠标、HUD 不参与帧生成、MFG Unlocker。</li>
+          <li>一键处理 NVIDIA 着色器堆、清理缓存、打包日志，并把退出码翻译成中文排查步骤。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>常用快捷键</h2></div>
+        <ul class="list">
+          <li><kbd>F9</kbd> 性能面板（显存 / 帧率 / 着色器编译进度）</li>
+          <li><kbd>F10</kbd> 游戏内画质菜单（放大倍率、帧生成、曝光、按键）</li>
+          <li><kbd>F7</kbd> 第一人称视角切换</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>声明</h2></div>
+        <p class="muted small">启动器只读写你本机的路径与配置文件，不上传任何数据。larp 本体为 GPL-3.0 开源兼容层，不包含任何游戏文件，使用前请自备正版游戏。</p>
+        <div class="btn-row">
+          <button class="ghost-btn" data-open="dataDir">打开配置目录</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
